@@ -13,6 +13,13 @@ const supabaseHost = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  // Hostinger's build sandbox blocks the loopback TCP connection Turbopack uses to run its
+  // PostCSS/webpack loaders in child processes (ECONNREFUSED 127.0.0.1 → the build fails on
+  // globals.css, i.e. the Tailwind step). Running that plugin runtime in worker threads avoids
+  // the socket entirely, so the production build succeeds there as it does locally.
+  experimental: {
+    turbopackPluginRuntimeStrategy: "workerThreads",
+  },
   images: {
     // The optimizer is ON (this app runs as a Node server — see DEPLOY-HOSTINGER.md — which
     // supports it). It resizes per-viewport and serves AVIF/WebP, so a host's 2MB photo becomes
