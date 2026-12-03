@@ -8,7 +8,6 @@ import { WhyGHBucketlist } from "@/components/home/why-ghbucketlist";
 import { HotelsCarousels } from "@/components/stay/hotels-carousels";
 import { BrowseByPropertyType } from "@/components/stay/browse-by-property-type";
 import { TrendingDestinations } from "@/components/home/trending-destinations";
-import { TripPlanner } from "@/components/home/trip-planner";
 import { CtaBanner } from "@/components/home/cta-banner";
 import { StayBrowser } from "@/components/stay/stay-browser";
 
@@ -49,7 +48,6 @@ export function StayLanding() {
           <HotelsCarousels />
           <BrowseByPropertyType />
           <TrendingDestinations />
-          <TripPlanner />
           <CtaBanner />
         </>
       )}

@@ -23,7 +23,6 @@ import { ServiceTabsBar } from "@/components/service-tabs-bar";
 import { serviceTabs, getActiveServiceTab, PAGES_WITH_OWN_HERO } from "@/lib/service-tabs";
 
 const secondaryLinks = [
-  { label: "Curated Trips", href: "/trips" },
   { label: "Become a Host", href: "/hosting" },
   { label: "Blog", href: "/blog" },
 ];

@@ -9,11 +9,11 @@ export default function HostingPage() {
     <Container className="py-10 sm:py-14">
       <div className="mx-auto max-w-2xl">
         <h1 className="font-heading text-3xl font-bold text-foreground sm:text-4xl">
-          Turn your passion into extraordinary experiences
+          Earn from your space, your car, or your craft
         </h1>
         <p className="mt-2 text-muted-foreground">
-          List stays, cars, activities, or handyman services on GHBucketlist. Apply below — our team
-          reviews each application before unlocking your host dashboard.
+          List stays, cars, activities or handyman services on GHBucketlist. Send your application
+          below — our team reviews each one before opening your host dashboard.
         </p>
         <div className="mt-8">
           <HostApplicationPanel />

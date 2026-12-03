@@ -15,11 +15,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "GHBucketlist — Curated Experiences & Activities in Accra",
+    default: "GHBucketlist — Stays, Experiences & Car Rentals Across Ghana",
     template: "%s | GHBucketlist",
   },
   description:
-    "Discover, book, and gift curated experiences and activities in Accra and beyond. Gather differently.",
+    "Book stays, activities, car rentals and trusted local services across Ghana — and plan trips worth remembering. Live your Ghana bucket list.",
 };
 
 export default function RootLayout({

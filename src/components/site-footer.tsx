@@ -17,7 +17,6 @@ const columns = [
     links: [
       { label: "Activities", href: "/" },
       { label: "Guidelines", href: "/guidelines" },
-      { label: "Curated Trips", href: "/trips" },
       { label: "Success Stories", href: "/about" },
     ],
   },

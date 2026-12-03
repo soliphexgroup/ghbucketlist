@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "About Us" };
 export default function AboutPage() {
   return (
     <ComingSoon
-      title="Connecting Communities Through Shared Experiences"
-      description="Our story, mission, and values page is coming soon."
+      title="About GHBucketlist"
+      description="We help people discover, book, and gift the best of Ghana — all in one place. Our full story is coming soon."
     />
   );
 }
