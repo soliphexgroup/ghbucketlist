@@ -12,7 +12,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAdminBookings, setBookingStatus, type BookingDbStatus } from "@/lib/db-admin-bookings";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  useAdminBookings,
+  setBookingStatus,
+  adminCancelBooking,
+  type AdminBooking,
+  type BookingDbStatus,
+} from "@/lib/db-admin-bookings";
 import { platformFee, netPayout } from "@/lib/host-repository";
 import { formatGHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,6 +48,21 @@ export default function AdminBookingsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function cancelBooking(reference: string) {
+    setBusy(reference);
+    setError(null);
+    setNotice(null);
+    const res = await adminCancelBooking(reference);
+    setBusy(null);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setNotice(res.message);
+    refresh();
+  }
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -98,6 +130,7 @@ export default function AdminBookingsPage() {
       </div>
 
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      {notice && <p className="mt-4 text-sm text-success">{notice}</p>}
 
       <div className="mt-6 flex flex-wrap gap-3">
         <div className="relative min-w-[220px] flex-1">
@@ -150,18 +183,24 @@ export default function AdminBookingsPage() {
                   <Badge className={cn("capitalize", statusStyles[b.status])}>{b.status}</Badge>
                 </td>
                 <td className="px-4 py-3">
-                  {b.status === "pending" ? (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" disabled={busy === b.reference} onClick={() => decide(b.reference, "declined")}>
-                        Decline
-                      </Button>
-                      <Button size="sm" disabled={busy === b.reference} onClick={() => decide(b.reference, "confirmed")}>
-                        Confirm
-                      </Button>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {b.status === "pending" && (
+                      <>
+                        <Button size="sm" variant="outline" disabled={busy === b.reference} onClick={() => decide(b.reference, "declined")}>
+                          Decline
+                        </Button>
+                        <Button size="sm" disabled={busy === b.reference} onClick={() => decide(b.reference, "confirmed")}>
+                          Confirm
+                        </Button>
+                      </>
+                    )}
+                    {(b.status === "pending" || b.status === "confirmed" || b.status === "completed") && (
+                      <CancelRefundButton booking={b} busy={busy === b.reference} onConfirm={() => cancelBooking(b.reference)} />
+                    )}
+                    {(b.status === "cancelled" || b.status === "declined") && (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -176,5 +215,53 @@ export default function AdminBookingsPage() {
         </table>
       </div>
     </div>
+  );
+}
+
+function CancelRefundButton({
+  booking,
+  busy,
+  onConfirm,
+}: {
+  booking: AdminBooking;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  // A paid booking (confirmed/completed) will be refunded through Paystack; an unpaid request is
+  // just cancelled.
+  const willRefund = booking.status === "confirmed" || booking.status === "completed";
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline" className="text-destructive" disabled={busy}>
+          {willRefund ? "Cancel & refund" : "Cancel"}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{willRefund ? "Cancel booking and refund?" : "Cancel booking?"}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {willRefund ? (
+              <>
+                This will refund <span className="font-semibold text-foreground">{formatGHS(booking.total)}</span> to{" "}
+                <span className="font-semibold text-foreground">{booking.guestName ?? booking.guestEmail ?? "the guest"}</span>{" "}
+                through Paystack and mark the booking cancelled. This cannot be undone.
+              </>
+            ) : (
+              <>This will mark the booking cancelled. There is no upfront payment on file to refund.</>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep booking</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {willRefund ? "Refund & cancel" : "Cancel booking"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

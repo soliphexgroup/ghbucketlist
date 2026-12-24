@@ -64,6 +64,31 @@ export async function setBookingStatus(reference: string, status: BookingDbStatu
   return { ok: true };
 }
 
+export type CancelBookingResult =
+  | { ok: true; refunded: boolean; message: string }
+  | { ok: false; message: string };
+
+/**
+ * Admin: cancel a booking and refund the guest through Paystack. The real work (refund + status
+ * change) happens server-side in /api/paystack/refund — the secret key never reaches the browser.
+ */
+export async function adminCancelBooking(reference: string): Promise<CancelBookingResult> {
+  try {
+    const res = await fetch("/api/paystack/refund", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, message: data?.message || "Could not cancel this booking." };
+    }
+    return { ok: true, refunded: !!data.refunded, message: data.message };
+  } catch {
+    return { ok: false, message: "Network error while cancelling the booking." };
+  }
+}
+
 /** Admin: every booking, newest first. `refresh()` re-fetches after a status change. */
 export function useAdminBookings(): { bookings: AdminBooking[]; loaded: boolean; refresh: () => void } {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);

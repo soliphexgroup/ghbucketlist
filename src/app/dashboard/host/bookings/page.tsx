@@ -179,7 +179,7 @@ export default function HostBookingsPage() {
                         onClick={() => setStatus(e.id, "cancelled")}
                         className="text-xs font-medium text-destructive hover:underline"
                       >
-                        Issue refund
+                        Cancel
                       </button>
                     )}
                   </div>
