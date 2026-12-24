@@ -178,7 +178,7 @@ export default function AdminBookingsPage() {
                 <td className="px-4 py-3 capitalize text-muted-foreground">{b.kind}</td>
                 <td className="px-4 py-3 text-muted-foreground">{b.listingTitle}</td>
                 <td className="px-4 py-3 text-foreground">{formatGHS(b.total)}</td>
-                <td className="px-4 py-3 text-success">{formatGHS(b.total * 0.95)}</td>
+                <td className="px-4 py-3 text-success">{formatGHS(netPayout(b.total))}</td>
                 <td className="px-4 py-3">
                   <Badge className={cn("capitalize", statusStyles[b.status])}>{b.status}</Badge>
                 </td>

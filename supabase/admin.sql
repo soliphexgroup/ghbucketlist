@@ -179,8 +179,8 @@ create policy "Admins update payouts" on public.payouts
   for update using (public.is_admin()) with check (public.is_admin());
 
 -- Payout requests go through this validated RPC, not a direct insert, so a host can't request more
--- than they've actually earned. Available balance mirrors the earnings page: 95% of the gross of
--- their completed bookings (5% platform fee), minus payouts already pending or approved.
+-- than they've actually earned. Available balance mirrors the earnings page: 88% of the gross of
+-- their completed bookings (flat 12% platform fee), minus payouts already pending or approved.
 drop policy if exists "Hosts create own payouts" on public.payouts;
 
 create or replace function public.request_payout(p_amount numeric, p_method text)
@@ -211,7 +211,8 @@ begin
   from public.payouts
   where host_id = uid and status <> 'rejected';
 
-  v_available := round(v_gross * 0.95, 2) - v_taken;
+  -- Host nets 88% of gross (flat 12% platform fee — see PLATFORM_FEE_RATE in host-repository.ts).
+  v_available := round(v_gross * 0.88, 2) - v_taken;
 
   if p_amount > v_available + 0.01 then
     raise exception 'Amount exceeds your available balance.';
