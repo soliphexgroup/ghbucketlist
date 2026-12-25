@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cancelStayBooking, type StoredStayBooking } from "@/lib/stay-bookings-store";
+import { guestCancelPendingRequest } from "@/lib/db-booking-actions";
 import { hasReviewed } from "@/lib/reviews-store";
 import { WriteReviewDialog } from "@/components/dashboard/write-review-dialog";
 import { PayNowButton } from "@/components/dashboard/pay-now-button";
@@ -44,6 +45,19 @@ export function StayBookingCard({ booking }: { booking: StoredStayBooking }) {
   const checkOut = new Date(booking.checkOutISO);
   const canCancel = booking.status === "confirmed" || booking.status === "pending_request";
   const awaitingPayment = booking.status === "pending_request" && !!booking.approvedAtISO;
+  const isPendingRequest = booking.status === "pending_request";
+
+  async function handleCancel() {
+    // A pending (unpaid) request is cancelled straight in the DB so the dates free immediately.
+    if (isPendingRequest) {
+      const res = await guestCancelPendingRequest(booking.paymentReference ?? booking.reference);
+      if (res.ok) {
+        window.location.reload();
+        return;
+      }
+    }
+    cancelStayBooking(booking.reference);
+  }
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row">
@@ -105,13 +119,14 @@ export function StayBookingCard({ booking }: { booking: StoredStayBooking }) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Cancel this stay?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will cancel your booking at {booking.propertyTitle}. Refund eligibility depends on the
-                    property&apos;s cancellation policy.
+                    {isPendingRequest
+                      ? `This cancels your request for ${booking.propertyTitle} and frees the dates right away. You haven't been charged.`
+                      : `This will cancel your booking at ${booking.propertyTitle}. Refund eligibility depends on the property's cancellation policy.`}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep booking</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => cancelStayBooking(booking.reference)}>
+                  <AlertDialogAction onClick={handleCancel}>
                     Yes, cancel
                   </AlertDialogAction>
                 </AlertDialogFooter>

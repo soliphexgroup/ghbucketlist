@@ -74,6 +74,28 @@ export async function hostRespondToBooking(
   return { ok: true };
 }
 
+/**
+ * Guest-side: cancel a still-pending request (awaiting the host, or approved but not yet paid).
+ * Sets the row(s) under this payment reference to `cancelled`, which the availability view excludes
+ * — so the dates are freed immediately rather than waiting for the 24h expiry sweep. Unpaid by
+ * definition, so no refund is involved. RLS lets the guest update their own bookings.
+ */
+export async function guestCancelPendingRequest(paymentReference: string): Promise<ActionResult> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please sign in." };
+  const { error } = await supabase
+    .from("bookings")
+    .update({ status: "cancelled" })
+    .eq("payment_reference", paymentReference)
+    .eq("user_id", user.id)
+    .eq("status", "pending");
+  if (error) return { ok: false, message: error.message || "Could not cancel the request." };
+  return { ok: true };
+}
+
 /** Host-side: mark a confirmed booking completed. RLS lets a listing's owner update its bookings. */
 export async function hostMarkCompleted(rowReference: string): Promise<ActionResult> {
   const supabase = createClient();

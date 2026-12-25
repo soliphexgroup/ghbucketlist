@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cancelCarBooking, type StoredCarBooking } from "@/lib/car-bookings-store";
+import { guestCancelPendingRequest } from "@/lib/db-booking-actions";
 import { hasReviewed } from "@/lib/reviews-store";
 import { WriteReviewDialog } from "@/components/dashboard/write-review-dialog";
 import { PayNowButton } from "@/components/dashboard/pay-now-button";
@@ -44,6 +45,19 @@ export function CarBookingCard({ booking }: { booking: StoredCarBooking }) {
   const dropoff = new Date(booking.returnDateISO);
   const canCancel = booking.status === "confirmed" || booking.status === "pending_request";
   const awaitingPayment = booking.status === "pending_request" && !!booking.approvedAtISO;
+  const isPendingRequest = booking.status === "pending_request";
+
+  async function handleCancel() {
+    // A pending (unpaid) request is cancelled straight in the DB so the dates free immediately.
+    if (isPendingRequest) {
+      const res = await guestCancelPendingRequest(booking.paymentReference ?? booking.reference);
+      if (res.ok) {
+        window.location.reload();
+        return;
+      }
+    }
+    cancelCarBooking(booking.reference);
+  }
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row">
@@ -104,13 +118,14 @@ export function CarBookingCard({ booking }: { booking: StoredCarBooking }) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Cancel this rental?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will cancel your rental of {booking.carTitle}. Refund eligibility depends on the
-                    vendor&apos;s cancellation policy.
+                    {isPendingRequest
+                      ? `This cancels your request for ${booking.carTitle} and frees the dates right away. You haven't been charged.`
+                      : `This will cancel your rental of ${booking.carTitle}. Refund eligibility depends on the vendor's cancellation policy.`}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep booking</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => cancelCarBooking(booking.reference)}>
+                  <AlertDialogAction onClick={handleCancel}>
                     Yes, cancel
                   </AlertDialogAction>
                 </AlertDialogFooter>
