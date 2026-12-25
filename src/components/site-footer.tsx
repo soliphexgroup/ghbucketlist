@@ -91,6 +91,16 @@ export function SiteFooter() {
         <div className="mt-12 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             &copy; {new Date().getFullYear()} GHBucketlist. All rights reserved.
+            {" · "}
+            Built by{" "}
+            <a
+              href="https://soliphex.com"
+              target="_blank"
+              rel="noopener"
+              className="font-medium text-foreground/80 transition-colors duration-200 hover:text-primary hover:underline"
+            >
+              Soliphex
+            </a>
           </p>
           <div className="flex gap-6">
             <Link href="/terms" className="text-sm text-muted-foreground hover:text-primary">
