@@ -17,6 +17,8 @@ type Row = {
   end_date: string;
   total: number;
   status: string;
+  approved_at: string | null;
+  payment_reference: string | null;
   details: { withDriver?: boolean } | null;
   created_at: string;
   listings: { data: Car } | null;
@@ -50,6 +52,8 @@ function toStored(row: Row): StoredCarBooking | null {
     total: row.total,
     bookingType: c.bookingType,
     status: toStatus(row.status),
+    approvedAtISO: row.approved_at,
+    paymentReference: row.payment_reference ?? row.reference,
     createdAtISO: row.created_at,
   };
 }
@@ -61,7 +65,7 @@ export function useDbCarBookings(): StoredCarBooking[] {
     let active = true;
     createClient()
       .from("bookings")
-      .select("reference,listing_id,start_date,end_date,total,status,details,created_at,listings(data)")
+      .select("reference,listing_id,start_date,end_date,total,status,approved_at,payment_reference,details,created_at,listings(data)")
       .eq("kind", "car")
       .order("created_at", { ascending: false })
       .then(({ data }) => {

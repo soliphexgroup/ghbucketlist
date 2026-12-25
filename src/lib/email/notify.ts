@@ -17,6 +17,12 @@ export function notifyBooking(reference: string) {
   return post("/api/notify/booking", { reference });
 }
 
+/** Status-change emails (host approved / declined a request, or a paid request was confirmed). */
+export type BookingEvent = "approved" | "declined" | "confirmed";
+export function notifyBookingEvent(reference: string, event: BookingEvent) {
+  return post("/api/notify/booking-event", { reference, event });
+}
+
 export function notifyHostApplication(applicationId: string) {
   return post("/api/notify/host-application", { applicationId });
 }

@@ -23,6 +23,10 @@ export type HostLedgerEntry = {
   detail: string;
   gross: number;
   status: HostLedgerStatus;
+  /** The payment reference the booking is grouped under (used to accept/decline a request). */
+  paymentReference?: string;
+  /** Set once the host has accepted a pending request — it's then awaiting the guest's payment. */
+  approvedAtISO?: string | null;
   createdAtISO: string;
 };
 

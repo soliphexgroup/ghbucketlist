@@ -60,7 +60,7 @@ export function CarBookingDialog({
 
   if (!details) return null;
 
-  const isInstant = isInstantBooking(details.car.bookingType);
+  const isInstant = isInstantBooking("car");
   const canPay = payerEmail.includes("@") && payerEmail.includes(".") && payerPhone.trim().length >= 7;
 
   function handleOpenChange(next: boolean) {

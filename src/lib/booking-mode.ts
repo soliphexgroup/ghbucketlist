@@ -1,17 +1,32 @@
 /**
- * Platform-wide booking mode switch.
+ * Platform-wide booking mode.
  *
- * "Request to Book" doesn't collect payment yet (there's no accept-and-charge step), so while it's
- * unfinished every booking goes through the INSTANT path — the guest pays upfront via Paystack.
- * This forces instant behaviour for ALL listings, including any already stored as "request", so no
- * booking can slip through unpaid.
+ * Request-to-Book is now fully built (host accepts → guest pays → confirmed, with an auto-expiry
+ * sweep). It's enabled per LISTING KIND via REQUEST_APPROVAL_KINDS below. A kind in that set goes
+ * through host approval before payment — the host confirms availability (protecting those who also
+ * list on Airbnb etc. from double-booking) before the guest is ever charged, and declines cost
+ * nothing. Every other kind stays instant (pay upfront).
  *
- * To re-enable per-listing Request to Book later: set this to false and restore the booking-type
- * selector in the host forms (guarded by this flag).
+ * Currently: stays only. To extend it to car rentals (or activities), just add the kind here —
+ * the whole accept → pay → confirm pipeline is already kind-agnostic.
+ */
+export const REQUEST_APPROVAL_KINDS: ReadonlySet<string> = new Set(["stay"]);
+
+/** Whether this listing kind goes through host approval before payment. */
+export function isRequestApprovalKind(kind: string): boolean {
+  return REQUEST_APPROVAL_KINDS.has(kind);
+}
+
+/**
+ * Whether a booking of this kind uses the instant (pay-upfront) flow. Request-approval kinds are
+ * never instant; everything else is. Pass the listing kind ("stay", "car", "experience").
+ */
+export function isInstantBooking(kind: string): boolean {
+  return !isRequestApprovalKind(kind);
+}
+
+/**
+ * Kept so the host "new listing" forms still hide the per-listing booking-type selector and save a
+ * stable bookingType — the live request/instant decision is made by kind via isInstantBooking().
  */
 export const INSTANT_BOOK_ONLY = true;
-
-/** Whether a booking should use the instant (pay-upfront) flow, honouring the platform switch. */
-export function isInstantBooking(bookingType?: string | null): boolean {
-  return INSTANT_BOOK_ONLY || bookingType === "instant";
-}

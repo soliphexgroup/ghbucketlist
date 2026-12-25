@@ -45,7 +45,7 @@ export function CarBookingWidget({ car }: { car: Car }) {
   const dailyRate = withDriver ? car.withDriverPricePerDay : car.pricePerDay;
   const subtotal = dailyRate * days;
   const total = subtotal;
-  const isInstant = isInstantBooking(car.bookingType);
+  const isInstant = isInstantBooking("car");
 
   function handleReserve() {
     if (!available) return;

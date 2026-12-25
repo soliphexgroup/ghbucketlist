@@ -13,9 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useHostLedger } from "@/lib/host-repository";
+import { hostRespondToBooking, hostMarkCompleted, type ActionResult } from "@/lib/db-booking-actions";
 import { formatGHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { HostLedgerStatus } from "@/lib/host-types";
+import type { HostLedgerStatus, HostLedgerEntry } from "@/lib/host-types";
 
 const statusStyles: Record<HostLedgerStatus, string> = {
   pending: "bg-brand-gold/15 text-brand-gold",
@@ -26,23 +27,32 @@ const statusStyles: Record<HostLedgerStatus, string> = {
 
 export default function HostBookingsPage() {
   const ledger = useHostLedger();
-  const [overrides, setOverrides] = useState<Record<string, HostLedgerStatus>>({});
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
   const rows = useMemo(() => {
     return ledger
-      .map((e) => ({ ...e, status: overrides[e.id] ?? e.status }))
       .filter((e) => (kindFilter === "all" ? true : e.kind === kindFilter))
       .filter((e) => (statusFilter === "all" ? true : e.status === statusFilter))
       .filter((e) =>
         query.trim() ? e.guestName.toLowerCase().includes(query.trim().toLowerCase()) : true
       );
-  }, [ledger, overrides, kindFilter, statusFilter, query]);
+  }, [ledger, kindFilter, statusFilter, query]);
 
-  function setStatus(id: string, status: HostLedgerStatus) {
-    setOverrides((prev) => ({ ...prev, [id]: status }));
+  // Run a host action, then reload so the ledger reflects the new DB state.
+  async function run(entry: HostLedgerEntry, action: () => Promise<ActionResult>) {
+    setBusyId(entry.id);
+    setNotice("");
+    const res = await action();
+    setBusyId(null);
+    if (res.ok) {
+      window.location.reload();
+      return;
+    }
+    if (res.message) setNotice(res.message);
   }
 
   function exportCsv() {
@@ -112,6 +122,10 @@ export default function HostBookingsPage() {
         Showing {rows.length} booking{rows.length === 1 ? "" : "s"}
       </p>
 
+      {notice && (
+        <p className="mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{notice}</p>
+      )}
+
       <div className="mt-2 overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm">
           <thead className="bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -154,32 +168,54 @@ export default function HostBookingsPage() {
                 </td>
                 <td className="px-4 py-3 text-foreground">{formatGHS(e.gross)}</td>
                 <td className="px-4 py-3">
-                  <Badge className={cn("capitalize", statusStyles[e.status])}>{e.status}</Badge>
+                  <Badge
+                    className={cn(
+                      "capitalize",
+                      e.status === "pending" && e.approvedAtISO ? "bg-primary/10 text-primary" : statusStyles[e.status]
+                    )}
+                  >
+                    {e.status === "pending" ? (e.approvedAtISO ? "Awaiting payment" : "New request") : e.status}
+                  </Badge>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
-                    {(e.status === "pending" || e.status === "confirmed") && (
+                    {e.status === "pending" && !e.approvedAtISO && (
                       <>
                         <button
-                          onClick={() => setStatus(e.id, "completed")}
-                          className="text-xs font-medium text-primary hover:underline"
+                          disabled={busyId === e.id}
+                          onClick={() => run(e, () => hostRespondToBooking(e.paymentReference ?? e.id, e.id, true))}
+                          className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
                         >
-                          Mark completed
+                          Accept
                         </button>
                         <button
-                          onClick={() => setStatus(e.id, "cancelled")}
-                          className="text-xs font-medium text-destructive hover:underline"
+                          disabled={busyId === e.id}
+                          onClick={() => run(e, () => hostRespondToBooking(e.paymentReference ?? e.id, e.id, false))}
+                          className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
                         >
-                          Cancel
+                          Decline
                         </button>
                       </>
                     )}
-                    {e.status === "completed" && (
+                    {e.status === "pending" && e.approvedAtISO && (
+                      <>
+                        <span className="text-xs text-muted-foreground">Awaiting guest payment</span>
+                        <button
+                          disabled={busyId === e.id}
+                          onClick={() => run(e, () => hostRespondToBooking(e.paymentReference ?? e.id, e.id, false))}
+                          className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
+                        >
+                          Withdraw
+                        </button>
+                      </>
+                    )}
+                    {e.status === "confirmed" && (
                       <button
-                        onClick={() => setStatus(e.id, "cancelled")}
-                        className="text-xs font-medium text-destructive hover:underline"
+                        disabled={busyId === e.id}
+                        onClick={() => run(e, () => hostMarkCompleted(e.id))}
+                        className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
                       >
-                        Cancel
+                        Mark completed
                       </button>
                     )}
                   </div>

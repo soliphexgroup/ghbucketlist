@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { cancelStayBooking, type StoredStayBooking } from "@/lib/stay-bookings-store";
 import { hasReviewed } from "@/lib/reviews-store";
 import { WriteReviewDialog } from "@/components/dashboard/write-review-dialog";
+import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { formatGHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function StayBookingCard({ booking }: { booking: StoredStayBooking }) {
   const checkIn = new Date(booking.checkInISO);
   const checkOut = new Date(booking.checkOutISO);
   const canCancel = booking.status === "confirmed" || booking.status === "pending_request";
+  const awaitingPayment = booking.status === "pending_request" && !!booking.approvedAtISO;
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row">
@@ -57,7 +59,9 @@ export function StayBookingCard({ booking }: { booking: StoredStayBooking }) {
             </Link>
             <p className="text-sm text-muted-foreground">{booking.hostName}</p>
           </div>
-          <Badge className={cn("capitalize", statusStyles[booking.status])}>{statusLabels[booking.status]}</Badge>
+          <Badge className={cn("capitalize", awaitingPayment ? "bg-primary/10 text-primary" : statusStyles[booking.status])}>
+            {awaitingPayment ? "Accepted — pay now" : statusLabels[booking.status]}
+          </Badge>
         </div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -76,6 +80,18 @@ export function StayBookingCard({ booking }: { booking: StoredStayBooking }) {
           {booking.guestsAdults + booking.guestsChildren > 1 ? "s" : ""}
           {(booking.rooms ?? 1) > 1 && ` · ${booking.rooms} rooms`} · {formatGHS(booking.total)}
         </p>
+
+        {awaitingPayment && (
+          <div className="mt-2">
+            <PayNowButton
+              paymentReference={booking.paymentReference ?? booking.reference}
+              rowReference={booking.reference}
+              amountGHS={booking.total}
+              listingId={booking.propertyId}
+              kind="stay"
+            />
+          </div>
+        )}
 
         {canCancel && (
           <div className="mt-2">

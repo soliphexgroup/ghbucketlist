@@ -32,6 +32,10 @@ export type StoredCarBooking = {
   total: number;
   bookingType: "instant" | "request";
   status: CarBookingStatus;
+  /** Set once the vendor approves a request; the renter can then pay to confirm. */
+  approvedAtISO?: string | null;
+  /** The payment reference the pending request was created under (used by the Pay-now step). */
+  paymentReference?: string;
   createdAtISO: string;
 };
 

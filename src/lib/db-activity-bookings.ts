@@ -16,14 +16,18 @@ type Row = {
   units: number;
   total: number;
   status: string;
+  approved_at: string | null;
+  payment_reference: string | null;
   details: { ticketTypeName?: string } | null;
   created_at: string;
   listings: { data: Experience } | null;
 };
 
-function toStatus(s: string): BookingStatus {
+function toStatus(s: string, approvedAt: string | null): BookingStatus {
   if (s === "completed") return "attended";
   if (s === "cancelled" || s === "declined") return "cancelled";
+  // A pending request is either waiting on the host, or approved and waiting on payment.
+  if (s === "pending") return approvedAt ? "awaiting_payment" : "pending_request";
   return "confirmed";
 }
 
@@ -50,7 +54,9 @@ function toStored(row: Row): StoredBooking | null {
     gpRedeemed: 0,
     discountApplied: 0,
     isGift: false,
-    status: toStatus(row.status),
+    status: toStatus(row.status, row.approved_at),
+    approvedAtISO: row.approved_at,
+    paymentReference: row.payment_reference ?? row.reference,
     createdAtISO: row.created_at,
   };
 }
@@ -62,7 +68,7 @@ export function useDbActivityBookings(): StoredBooking[] {
     let active = true;
     createClient()
       .from("bookings")
-      .select("reference,listing_id,start_date,units,total,status,details,created_at,listings(data)")
+      .select("reference,listing_id,start_date,units,total,status,approved_at,payment_reference,details,created_at,listings(data)")
       .eq("kind", "experience")
       .order("created_at", { ascending: false })
       .then(({ data }) => {

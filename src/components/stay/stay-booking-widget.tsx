@@ -66,7 +66,7 @@ export function StayBookingWidget({ property }: { property: Property }) {
   const subtotal = property.pricePerNight * nights * rooms;
   const total = subtotal;
   const totalGuests = adults + children;
-  const isInstant = isInstantBooking(property.bookingType);
+  const isInstant = isInstantBooking("stay");
 
   function handleReserve() {
     if (!available) return;

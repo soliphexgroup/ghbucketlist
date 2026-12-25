@@ -6,7 +6,12 @@ const STORAGE_KEY = "ghbucketlist:bookings";
 const CHANGE_EVENT = "ghbucketlist:bookings-changed";
 const EMPTY: StoredBooking[] = [];
 
-export type BookingStatus = "confirmed" | "attended" | "cancelled";
+export type BookingStatus =
+  | "confirmed"
+  | "attended"
+  | "cancelled"
+  | "pending_request"
+  | "awaiting_payment";
 
 export type StoredBooking = {
   reference: string;
@@ -31,6 +36,10 @@ export type StoredBooking = {
   recipientEmail?: string;
   giftMessage?: string;
   status: BookingStatus;
+  /** Set once the host approves a request; the guest can then pay to confirm. */
+  approvedAtISO?: string | null;
+  /** The payment reference the pending request was created under (used by the Pay-now step). */
+  paymentReference?: string;
   createdAtISO: string;
 };
 
@@ -91,5 +100,7 @@ export function isUpcoming(booking: StoredBooking, now: Date) {
 }
 
 export function isPast(booking: StoredBooking, now: Date) {
+  // A request still awaiting the host or payment is never "past" — it hasn't happened yet.
+  if (booking.status === "pending_request" || booking.status === "awaiting_payment") return false;
   return booking.status !== "cancelled" && new Date(booking.dateISO) < now;
 }

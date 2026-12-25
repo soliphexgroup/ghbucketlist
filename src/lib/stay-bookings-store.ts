@@ -39,6 +39,10 @@ export type StoredStayBooking = {
   total: number;
   bookingType: "instant" | "request";
   status: StayBookingStatus;
+  /** Set once the host approves a request; the guest can then pay to confirm. */
+  approvedAtISO?: string | null;
+  /** The payment reference the pending request was created under (used by the Pay-now step). */
+  paymentReference?: string;
   createdAtISO: string;
 };
 

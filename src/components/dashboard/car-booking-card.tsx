@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { cancelCarBooking, type StoredCarBooking } from "@/lib/car-bookings-store";
 import { hasReviewed } from "@/lib/reviews-store";
 import { WriteReviewDialog } from "@/components/dashboard/write-review-dialog";
+import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { formatGHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function CarBookingCard({ booking }: { booking: StoredCarBooking }) {
   const pickup = new Date(booking.pickupDateISO);
   const dropoff = new Date(booking.returnDateISO);
   const canCancel = booking.status === "confirmed" || booking.status === "pending_request";
+  const awaitingPayment = booking.status === "pending_request" && !!booking.approvedAtISO;
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row">
@@ -57,7 +59,9 @@ export function CarBookingCard({ booking }: { booking: StoredCarBooking }) {
             </Link>
             <p className="text-sm text-muted-foreground">{booking.vendorName}</p>
           </div>
-          <Badge className={cn("capitalize", statusStyles[booking.status])}>{statusLabels[booking.status]}</Badge>
+          <Badge className={cn("capitalize", awaitingPayment ? "bg-primary/10 text-primary" : statusStyles[booking.status])}>
+            {awaitingPayment ? "Accepted — pay now" : statusLabels[booking.status]}
+          </Badge>
         </div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -75,6 +79,18 @@ export function CarBookingCard({ booking }: { booking: StoredCarBooking }) {
           {booking.days} day{booking.days > 1 ? "s" : ""} · {booking.withDriver ? "With chauffeur" : "Self-drive"} ·{" "}
           {formatGHS(booking.total)}
         </p>
+
+        {awaitingPayment && (
+          <div className="mt-2">
+            <PayNowButton
+              paymentReference={booking.paymentReference ?? booking.reference}
+              rowReference={booking.reference}
+              amountGHS={booking.total}
+              listingId={booking.carId}
+              kind="car"
+            />
+          </div>
+        )}
 
         {canCancel && (
           <div className="mt-2">

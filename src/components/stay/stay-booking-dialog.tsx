@@ -63,7 +63,7 @@ export function StayBookingDialog({
 
   if (!details) return null;
 
-  const isInstant = isInstantBooking(details.property.bookingType);
+  const isInstant = isInstantBooking("stay");
   const canPay = payerEmail.includes("@") && payerEmail.includes(".") && payerPhone.trim().length >= 7;
 
   function handleOpenChange(next: boolean) {

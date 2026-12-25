@@ -19,6 +19,8 @@ type Row = {
   guests: number;
   total: number;
   status: string;
+  approved_at: string | null;
+  payment_reference: string | null;
   created_at: string;
   listings: { data: Property } | null;
 };
@@ -54,6 +56,8 @@ function toStored(row: Row): StoredStayBooking | null {
     total: row.total,
     bookingType: p.bookingType,
     status: toStatus(row.status),
+    approvedAtISO: row.approved_at,
+    paymentReference: row.payment_reference ?? row.reference,
     createdAtISO: row.created_at,
   };
 }
@@ -67,7 +71,7 @@ export function useDbStayBookings(): StoredStayBooking[] {
     const supabase = createClient();
     supabase
       .from("bookings")
-      .select("reference,listing_id,start_date,end_date,units,guests,total,status,created_at,listings(data)")
+      .select("reference,listing_id,start_date,end_date,units,guests,total,status,approved_at,payment_reference,created_at,listings(data)")
       .eq("kind", "stay")
       .order("created_at", { ascending: false })
       .then(({ data }) => {

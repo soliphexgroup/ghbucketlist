@@ -118,7 +118,7 @@ export function RoomOfferTable({ property }: { property: Property }) {
   const totalRooms = selectedRooms.reduce((n, s) => n + s.qty, 0);
   const subtotal = selectedRooms.reduce((sum, s) => sum + s.offer.pricePerNight * nights * s.qty, 0);
   const total = subtotal;
-  const isInstant = isInstantBooking(property.bookingType);
+  const isInstant = isInstantBooking("stay");
 
   function setQty(id: string, qty: number) {
     setQtyById((prev) => ({ ...prev, [id]: qty }));

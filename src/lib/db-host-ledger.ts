@@ -20,6 +20,8 @@ type Row = {
   guests: number;
   total: number;
   status: string;
+  approved_at: string | null;
+  payment_reference: string | null;
   details: { withDriver?: boolean; ticketTypeName?: string; guestPhone?: string } | null;
   guest_name: string | null;
   guest_email: string | null;
@@ -61,7 +63,7 @@ function useOwnedBookingRows(): { rows: Row[]; uid: string | null } {
     createClient()
       .from("bookings")
       .select(
-        "reference,kind,listing_id,start_date,end_date,units,guests,total,status,details,guest_name,guest_email,created_at,listings(created_by,title,data)"
+        "reference,kind,listing_id,start_date,end_date,units,guests,total,status,approved_at,payment_reference,details,guest_name,guest_email,created_at,listings(created_by,title,data)"
       )
       .order("created_at", { ascending: false })
       .then(({ data }) => {
@@ -98,6 +100,8 @@ export function useHostDbLedger(): HostLedgerEntry[] {
       detail: detailFor(r),
       gross: r.total,
       status: ledgerStatus(r.status, r.end_date, now),
+      paymentReference: r.payment_reference ?? r.reference,
+      approvedAtISO: r.approved_at,
       createdAtISO: r.created_at,
     }))
     .sort((a, b) => new Date(b.dateISO).getTime() - new Date(a.dateISO).getTime());

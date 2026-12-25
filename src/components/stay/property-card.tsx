@@ -51,7 +51,7 @@ export function PropertyCard({
           {propertyTypeLabels[property.propertyType]}
         </span>
         <WishlistButton experienceId={property.id} className="absolute top-3 right-3" />
-        {isInstantBooking(property.bookingType) && (
+        {isInstantBooking("stay") && (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground shadow-sm">
             <Zap className="size-3 fill-current" />
             Instant Book

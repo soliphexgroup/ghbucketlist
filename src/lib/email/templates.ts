@@ -104,6 +104,85 @@ export function newBookingHost(input: {
   };
 }
 
+export function bookingApprovedCustomer(input: {
+  guestName?: string | null;
+  listingTitle: string;
+  reference: string;
+  startDate: string;
+  endDate: string;
+  total: number;
+}) {
+  const greeting = input.guestName ? `Hi ${input.guestName},` : "Hi there,";
+  const body = `
+    <p style="font-size:14px;line-height:1.6;">${esc(greeting)}</p>
+    <p style="font-size:14px;line-height:1.6;">Good news — the host has <strong>accepted</strong> your request for
+      <strong>${esc(input.listingTitle)}</strong>. Pay now to lock it in. Your dates are held, but the hold is
+      released if payment isn't completed within 24 hours.</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+      ${detailRow("Listing", input.listingTitle)}
+      ${detailRow("Reference", input.reference)}
+      ${detailRow("Dates", `${niceDate(input.startDate)} → ${niceDate(input.endDate)}`)}
+      ${detailRow("Total", ghs(input.total))}
+    </table>
+    ${button(`${SITE}/dashboard/user/bookings`, "Pay now")}
+  `;
+  return {
+    subject: `Accepted — pay to confirm — ${input.listingTitle}`,
+    html: layout("Your request was accepted", body),
+  };
+}
+
+export function bookingDeclinedCustomer(input: {
+  guestName?: string | null;
+  listingTitle: string;
+  reference: string;
+  startDate: string;
+  endDate: string;
+}) {
+  const greeting = input.guestName ? `Hi ${input.guestName},` : "Hi there,";
+  const body = `
+    <p style="font-size:14px;line-height:1.6;">${esc(greeting)}</p>
+    <p style="font-size:14px;line-height:1.6;">Unfortunately the host couldn't accept your request for
+      <strong>${esc(input.listingTitle)}</strong> for these dates, so it has been declined.
+      You were not charged. Browse more options any time.</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+      ${detailRow("Listing", input.listingTitle)}
+      ${detailRow("Reference", input.reference)}
+      ${detailRow("Dates", `${niceDate(input.startDate)} → ${niceDate(input.endDate)}`)}
+    </table>
+    ${button(`${SITE}`, "Find something else")}
+  `;
+  return {
+    subject: `Request declined — ${input.listingTitle}`,
+    html: layout("Request declined", body),
+  };
+}
+
+export function bookingPaidHost(input: {
+  listingTitle: string;
+  guestName?: string | null;
+  reference: string;
+  startDate: string;
+  endDate: string;
+  total: number;
+}) {
+  const body = `
+    <p style="font-size:14px;line-height:1.6;">Your accepted request for <strong>${esc(input.listingTitle)}</strong>
+      has been <strong>paid and confirmed</strong>.</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+      ${detailRow("Guest", input.guestName || "—")}
+      ${detailRow("Reference", input.reference)}
+      ${detailRow("Dates", `${niceDate(input.startDate)} → ${niceDate(input.endDate)}`)}
+      ${detailRow("Total", ghs(input.total))}
+    </table>
+    ${button(`${SITE}/dashboard/host/bookings`, "View booking")}
+  `;
+  return {
+    subject: `Confirmed & paid — ${input.listingTitle}`,
+    html: layout("Booking confirmed", body),
+  };
+}
+
 export function hostApplicationDecision(input: { name?: string | null; approved: boolean }) {
   const greeting = input.name ? `Hi ${input.name},` : "Hi there,";
   const body = input.approved

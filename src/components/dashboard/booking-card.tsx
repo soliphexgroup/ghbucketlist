@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { BookingTicketModal } from "@/components/dashboard/booking-ticket-modal";
 import { WriteReviewDialog } from "@/components/dashboard/write-review-dialog";
+import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { cancelBooking, type StoredBooking } from "@/lib/bookings-store";
 import { hasReviewed } from "@/lib/reviews-store";
 import { buildGoogleCalendarLink } from "@/lib/calendar-link";
@@ -28,6 +29,16 @@ const statusStyles: Record<StoredBooking["status"], string> = {
   confirmed: "bg-success/10 text-success",
   attended: "bg-secondary text-secondary-foreground",
   cancelled: "bg-destructive/10 text-destructive",
+  pending_request: "bg-brand-coral/10 text-brand-coral",
+  awaiting_payment: "bg-primary/10 text-primary",
+};
+
+const statusLabels: Record<StoredBooking["status"], string> = {
+  confirmed: "Confirmed",
+  attended: "Attended",
+  cancelled: "Cancelled",
+  pending_request: "Awaiting host",
+  awaiting_payment: "Accepted — pay now",
 };
 
 export function BookingCard({
@@ -54,6 +65,9 @@ export function BookingCard({
   });
 
   const alreadyReviewed = hasReviewed(booking.reference);
+  const awaitingPayment = booking.status === "awaiting_payment";
+  const awaitingHost = booking.status === "pending_request";
+  const isRequest = awaitingPayment || awaitingHost;
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row">
@@ -73,7 +87,7 @@ export function BookingCard({
             <p className="text-sm text-muted-foreground">{booking.hostName}</p>
           </div>
           <Badge className={cn("capitalize", statusStyles[booking.status])}>
-            {booking.status}
+            {statusLabels[booking.status]}
           </Badge>
         </div>
 
@@ -91,8 +105,26 @@ export function BookingCard({
           {booking.ticketTypeName} · Qty {booking.quantity} · {formatGHS(booking.total)}
         </p>
 
+        {isRequest && (
+          <div className="mt-2 flex flex-col gap-2">
+            {awaitingPayment ? (
+              <PayNowButton
+                paymentReference={booking.paymentReference ?? booking.reference}
+                rowReference={booking.reference}
+                amountGHS={booking.total}
+                listingId={booking.experienceId}
+                kind="experience"
+              />
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Waiting for the host to accept — you won&apos;t be charged unless they do.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-2 flex flex-wrap gap-2">
-          {variant !== "cancelled" && (
+          {variant !== "cancelled" && !isRequest && (
             <BookingTicketModal booking={booking}>
               <Button variant="outline" size="sm">
                 View QR Ticket
@@ -100,7 +132,7 @@ export function BookingCard({
             </BookingTicketModal>
           )}
 
-          {variant === "upcoming" && (
+          {variant === "upcoming" && !isRequest && (
             <>
               <Button variant="outline" size="sm" asChild>
                 <a href={calendarLink} target="_blank" rel="noreferrer">
